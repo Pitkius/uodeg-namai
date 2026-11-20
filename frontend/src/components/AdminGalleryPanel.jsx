@@ -71,6 +71,7 @@ export function AdminGalleryPanel({ onError, onSuccess }) {
             <Link className="font-semibold text-skyyard-600 underline-offset-2 hover:underline" to="/galerija">
               /galerija
             </Link>
+            . Saugomos duomenų bazėje — neišnyksta po Hostinger atnaujinimo.
           </p>
         </div>
         <button type="button" className="btn-ghost bg-white text-sm" onClick={load} disabled={loading}>
@@ -110,7 +111,7 @@ export function AdminGalleryPanel({ onError, onSuccess }) {
           <div className="rounded-2xl bg-skyyard-50/80 px-4 py-8 text-center text-sm text-navy-800/60">Kraunama…</div>
         ) : images.length === 0 ? (
           <div className="rounded-2xl bg-skyyard-50/80 px-4 py-8 text-center text-sm text-navy-800/60 ring-1 ring-skyyard-100">
-            Dar nėra galerijos nuotraukų — įkelkite pirmąją.
+            Dar nėra galerijos nuotraukų — įkelkite iš naujo (senos, dingusios po deploy, buvo išvalytos).
           </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

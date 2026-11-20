@@ -1,39 +1,17 @@
 import express from "express";
-import path from "path";
-import { fileURLToPath } from "url";
-import fs from "fs/promises";
 import crypto from "crypto";
 import multer from "multer";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { env } from "../config/env.js";
 import { GalleryImage } from "../models/GalleryImage.js";
-import { optimizePhotoFile } from "../utils/optimizePhoto.js";
+import { optimizePhotoBuffer } from "../utils/optimizePhoto.js";
 import { badRequest, notFound } from "../utils/httpError.js";
 
 export const galleryRouter = express.Router();
 
-const uploadsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "uploads");
-const galleryDir = path.join(uploadsRoot, "gallery");
-
-const storage = multer.diskStorage({
-  destination: async (req, file, cb) => {
-    try {
-      await fs.mkdir(galleryDir, { recursive: true });
-      cb(null, galleryDir);
-    } catch (e) {
-      cb(e);
-    }
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname || "").toLowerCase().replace(/[^a-z0-9.]/g, "");
-    const safeExt = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic"].includes(ext) ? ext : ".img";
-    cb(null, `${Date.now()}_${crypto.randomBytes(8).toString("hex")}${safeExt}`);
-  }
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: env.maxUploadMb * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!file.mimetype.startsWith("image/")) return cb(new Error("Only images allowed"));
@@ -41,78 +19,80 @@ const upload = multer({
   }
 });
 
-function resolveSafeGalleryFile(filename) {
-  const base = path.basename(String(filename || ""));
-  if (!base || base !== String(filename)) return null;
-  const resolved = path.resolve(galleryDir, base);
-  const root = path.resolve(galleryDir);
-  if (!resolved.startsWith(root + path.sep) && resolved !== root) return null;
-  return resolved;
+const publicFields = "_id filename url caption sortOrder createdAt";
+
+/** Drop DB rows whose image bytes were lost (e.g. old disk-only uploads after redeploy). */
+export async function purgeOrphanGalleryImages() {
+  const result = await GalleryImage.deleteMany({
+    $or: [{ data: { $exists: false } }, { data: null }]
+  });
+  return result.deletedCount || 0;
 }
 
-/** Public list — newest first, then sortOrder. */
+/** Public list — only images that still have binary data. */
 galleryRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const images = await GalleryImage.find()
+    await purgeOrphanGalleryImages();
+
+    const images = await GalleryImage.find({ data: { $exists: true, $ne: null } })
       .sort({ sortOrder: 1, createdAt: -1 })
-      .select("_id filename url caption sortOrder createdAt")
+      .select(publicFields)
       .lean();
     res.json({ images });
   })
 );
 
-/** Public image file. */
+/** Public image file — served from MongoDB (survives Hostinger redeploys). */
 galleryRouter.get(
   "/file/:filename",
   asyncHandler(async (req, res) => {
-    const filePath = resolveSafeGalleryFile(path.basename(req.params.filename));
-    if (!filePath) throw badRequest("Invalid path");
+    const filename = String(req.params.filename || "").trim();
+    const base = filename.split(/[/\\]/).pop();
+    if (!base || base !== filename) throw badRequest("Invalid path");
 
-    try {
-      await fs.access(filePath);
-    } catch {
-      throw notFound("File not found");
-    }
+    const image = await GalleryImage.findOne({ filename: base }).select("+data contentType filename");
+    if (!image?.data?.length) throw notFound("File not found");
 
+    res.setHeader("Content-Type", image.contentType || "image/jpeg");
     res.setHeader("Cache-Control", "public, max-age=86400");
     res.setHeader("Cross-Origin-Resource-Policy", "same-site");
-    return res.sendFile(filePath);
+    return res.send(Buffer.from(image.data));
   })
 );
 
-/** Admin upload. */
+/** Admin upload — bytes stored in MongoDB. */
 galleryRouter.post(
   "/",
   requireAuth,
   requireAdmin,
   upload.single("photo"),
   asyncHandler(async (req, res) => {
-    if (!req.file) throw badRequest("No file uploaded");
+    if (!req.file?.buffer?.length) throw badRequest("No file uploaded");
 
-    const count = await GalleryImage.countDocuments();
+    const count = await GalleryImage.countDocuments({ data: { $exists: true, $ne: null } });
     if (count >= env.maxGalleryPhotos) {
-      await fs.unlink(req.file.path).catch(() => {});
       throw badRequest(`Galerijoje galima turėti daugiausia ${env.maxGalleryPhotos} nuotraukų`);
     }
 
+    let jpegBuffer;
     try {
-      const opt = await optimizePhotoFile(req.file.path);
-      req.file.path = opt.path;
-      req.file.filename = opt.filename;
+      jpegBuffer = await optimizePhotoBuffer(req.file.buffer);
     } catch {
-      await fs.unlink(req.file.path).catch(() => {});
       throw badRequest("Netinkamas paveikslėlis. Įkelkite tikras nuotraukas (JPG/PNG/WebP).");
     }
 
+    const filename = `${Date.now()}_${crypto.randomBytes(8).toString("hex")}.jpg`;
     const caption = String(req.body?.caption || "").trim().slice(0, 200);
-    const url = `/api/gallery/file/${req.file.filename}`;
+    const url = `/api/gallery/file/${filename}`;
 
     const image = await GalleryImage.create({
-      filename: req.file.filename,
+      filename,
       url,
       caption,
       sortOrder: count,
+      contentType: "image/jpeg",
+      data: jpegBuffer,
       uploadedBy: req.user._id
     });
 
@@ -140,7 +120,7 @@ galleryRouter.patch(
       req.params.id,
       { $set: { caption } },
       { new: true }
-    ).select("_id filename url caption sortOrder createdAt");
+    ).select(publicFields);
     if (!image) throw notFound("Nuotrauka nerasta");
     res.json({ image });
   })
@@ -156,16 +136,6 @@ galleryRouter.delete(
     if (!image) throw notFound("Nuotrauka nerasta");
 
     await GalleryImage.deleteOne({ _id: image._id });
-
-    const filePath = resolveSafeGalleryFile(image.filename);
-    if (filePath) {
-      try {
-        await fs.unlink(filePath);
-      } catch (e) {
-        if (e?.code !== "ENOENT") throw e;
-      }
-    }
-
     res.json({ ok: true });
   })
 );

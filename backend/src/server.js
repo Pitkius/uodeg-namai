@@ -88,9 +88,15 @@ async function bootstrap() {
   try {
     const { GalleryImage } = await import("./models/GalleryImage.js");
     await GalleryImage.syncIndexes();
+    const { purgeOrphanGalleryImages } = await import("./routes/gallery.js");
+    const purged = await purgeOrphanGalleryImages();
+    if (purged) {
+      // eslint-disable-next-line no-console
+      console.log(`[gallery] Removed ${purged} orphan image(s) without stored bytes`);
+    }
   } catch (e) {
     // eslint-disable-next-line no-console
-    console.error("GalleryImage.syncIndexes failed:", e?.message || e);
+    console.error("GalleryImage sync/cleanup failed:", e?.message || e);
   }
 
   const app = express();
