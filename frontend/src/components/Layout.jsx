@@ -4,6 +4,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { ChatWidget } from "./ChatWidget";
 import { VisitTracker } from "./VisitTracker";
 import { BrandLogo } from "./BrandLogo";
+import { InstagramIcon } from "./InstagramIcon";
+import { INSTAGRAM_URL } from "../lib/social";
 
 function NavItem({ to, children, end, hash, onClick }) {
   const base = "whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition";
@@ -126,6 +128,17 @@ export function Layout() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-sand-300 bg-white text-navy-800 transition hover:bg-skyyard-50 hover:ring-1 hover:ring-skyyard-200"
+              aria-label="Instagram — Uodegų namai"
+              title="Instagram"
+            >
+              <InstagramIcon className="h-5 w-5" />
+            </a>
+
             {isAuthed ? (
               <>
                 {isHome ? (
@@ -235,6 +248,16 @@ export function Layout() {
                       </Link>
                     </>
                   )}
+                  <a
+                    href={INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 mx-3 inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-800 hover:bg-white/70"
+                    onClick={closeMenu}
+                  >
+                    <InstagramIcon className="h-5 w-5" />
+                    Instagram
+                  </a>
                 </div>
               </div>
             </div>
@@ -267,12 +290,22 @@ export function Layout() {
               <a className="hover:text-white" href="tel:+37062033487">
                 +370 620 33487
               </a>
-              <div className="mt-1">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Link className="hover:text-white" to="/galerija">
                   Galerija
                 </Link>
-                {" · "}
-                {new Date().getFullYear()} • Visos teisės saugomos
+                <span aria-hidden>·</span>
+                <a
+                  className="inline-flex items-center gap-1.5 hover:text-white"
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <InstagramIcon className="h-4 w-4" />
+                  Instagram
+                </a>
+                <span aria-hidden>·</span>
+                <span>{new Date().getFullYear()} • Visos teisės saugomos</span>
               </div>
             </div>
             <Link

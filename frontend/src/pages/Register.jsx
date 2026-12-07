@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useSeo } from "../lib/seo";
+import { PromoOffer } from "../components/PromoOffer";
 
 export function Register() {
   const { register, loading } = useAuth();
@@ -26,7 +27,7 @@ export function Register() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-[minmax(0,1fr)_240px] md:items-start lg:grid-cols-[minmax(0,1fr)_280px]">
       <div className="card overflow-hidden p-0">
         <div className="bg-gradient-to-r from-skyyard-100 to-sand-50 px-6 py-5">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-skyyard-500">Sunny Yard</p>
@@ -76,6 +77,8 @@ export function Register() {
           </div>
         </div>
       </div>
+
+      <PromoOffer />
     </div>
   );
 }

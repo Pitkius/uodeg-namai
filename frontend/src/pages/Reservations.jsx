@@ -5,6 +5,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import ltLocale from "@fullcalendar/core/locales/lt";
 import { api } from "../lib/api";
 import { useSeo } from "../lib/seo";
+import { PromoOffer } from "../components/PromoOffer";
 
 function toYmd(d) {
   const x = new Date(d);
@@ -292,6 +293,7 @@ export function Reservations() {
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         {/* Form first on mobile */}
         <div className="order-1 grid gap-4 lg:order-2">
+          <PromoOffer />
           <form
             id="new-stay-form"
             className="rounded-[1.35rem] bg-white p-4 shadow-[0_12px_40px_-18px_rgba(26,43,86,0.2)] ring-1 ring-white sm:rounded-[1.5rem] sm:p-5"

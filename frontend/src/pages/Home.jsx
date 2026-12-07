@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import { useSeo } from "../lib/seo";
+import { InstagramIcon } from "../components/InstagramIcon";
+import { INSTAGRAM_URL } from "../lib/social";
 
 const CONTACT_PHONE_DISPLAY = "+370 620 33487";
 const CONTACT_PHONE_TEL = "+37062033487";
@@ -452,6 +454,17 @@ export function Home() {
                   </svg>
                 </span>
                 {CONTACT_PHONE_DISPLAY}
+              </a>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 font-semibold text-navy-800 transition hover:text-skyyard-500"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-skyyard-100 text-navy-800">
+                  <InstagramIcon className="h-5 w-5" />
+                </span>
+                Instagram · uodegu.namai.mzk
               </a>
               <p className="flex items-center gap-3 text-navy-800/80">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-skyyard-100 text-navy-800">
